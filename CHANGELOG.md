@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.0] - 2026-11-27
+
+New modules:
+
+- **Pet Buffs Tracker**: the raid-style pet frames show no buffs. Add spells by name in the panel, e.g. Rejuvenation or Renew, and their icon appears on the pet's frame with a duration swipe and countdown, like on party members. Optionally only your own buffs, and also on the pet frame by your portrait and the party pet frames.
+
+Changes:
+
+- **Bug fix - Bar Text**: fixed the constant "Interface action failed because of an AddOn" messages while you have a target or target-of-target. They also showed up a lot while using the Looking For Group tool.
+- **Bug fix - LFG Player Location**: an error while showing a player's zone can no longer stop the Looking For Group browse list from showing the remaining players.
+
 ## [1.0.4] - 2026-11-18
 
 Changes:

@@ -2,7 +2,7 @@
 	Amity Toolkit
 	=============
 	One addon, several independent modules (Bar Text, Auction Item Level,
-	LFG Role Filter, Overpower Alert, Revenge Alert, Battle Shout Alert, Chat Timestamps, Auto Replace Enchant). Each module lives in Modules\ and
+	LFG Role Filter, Overpower Alert, Revenge Alert, Battle Shout Alert, Chat Timestamps, Auto Replace Enchant, Pet Buffs Tracker). Each module lives in Modules\ and
 	registers itself with Amity:RegisterModule. On ADDON_LOADED the core
 	creates the saved variables and initializes every enabled module.
 
@@ -79,6 +79,10 @@ end
 		                    zero = "Default" }  -- optional: one step below min is 0, shown as this text
 		{ type = "select",  key = "setting", label = "...", values = { { value, "text" }, ... } }
 		{ type = "button",  label = "..." or function() -> text, tooltip = "...", onClick = function(module) }
+		{ type = "spelllist", label = "...", tooltip = "...",
+		                    list = function(module) -> { { text = "...", icon = texture }, ... },
+		                    add = function(module, text) -> true or false, "why not",
+		                    remove = function(module, index) }
 
 	Toggles, ranges and selects read and write AmityDB[key][option.key];
 	they can supply get(db) -> value / set(db, value) instead. Every option

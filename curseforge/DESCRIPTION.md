@@ -60,6 +60,13 @@ Skips the **"replace this enchant?"** prompt, handy for levelling Enchanting.
 - Armor kits, weapon oils and stones still ask (the game does not let addons confirm those)
 - Enchanting an item in the trade window still asks
 
+### 🐾 Pet Buffs Tracker
+The raid-style pet frames show no buffs, this module adds them for the spells you pick, e.g. **Rejuvenation** or **Renew**.
+
+- Icons with a duration swipe and countdown, like on party members
+- Optional: only buffs you cast, adjustable icon size
+- Also on the pet frame by your portrait and the party pet frames
+
 ### 📍 LFG Player Location
 See where players are: the Looking For Group browse list shows each player's current zone next to the game type (the leader's zone for groups).
 

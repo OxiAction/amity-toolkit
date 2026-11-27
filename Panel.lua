@@ -426,6 +426,92 @@ function builders.button(page, module, opt, y, width)
 	}
 end
 
+-- The label, an input box with an Add button, a status line for "already in
+-- the list" and such, then one row per entry: icon, name, Remove. The page is
+-- rebuilt after a change, since the list's height changes.
+local refocusList -- module key whose input box gets the focus back after a rebuild
+
+function builders.spelllist(page, module, opt, y, width)
+	local label, h = CreateText(page, "GameFontHighlight", width, opt.label)
+	label:SetPoint("TOPLEFT", page, "TOPLEFT", 0, y - 6)
+	local height = h + 12
+
+	local add = CreateButton(page, ADD or "Add", 70, 120)
+	add:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, y - height + 1)
+	-- InputBoxTemplate draws its border about 5px outside the box
+	local edit = CreateFrame("EditBox", nil, page, "InputBoxTemplate")
+	edit:SetAutoFocus(false)
+	edit:SetHeight(20)
+	edit:SetWidth(width - add:GetWidth() - 8 - 12)
+	edit:SetPoint("TOPLEFT", page, "TOPLEFT", 6, y - height)
+	SetTooltip(edit, opt.label, opt.tooltip)
+	height = height + 26
+
+	local status, sh = CreateText(page, "GameFontRedSmall", width, " ")
+	status:SetPoint("TOPLEFT", page, "TOPLEFT", 0, y - height)
+	status:SetText("")
+	height = height + sh + 4
+
+	local function Add()
+		local ok, err = opt.add(module, edit:GetText())
+		if ok then
+			PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+			refocusList = module.key
+			edit:ClearFocus()
+			Amity:RebuildPanelPage(module.key)
+		else
+			status:SetText(err or "")
+		end
+	end
+	add:SetScript("OnClick", Add)
+	edit:SetScript("OnEnterPressed", Add)
+	edit:SetScript("OnEscapePressed", edit.ClearFocus)
+	edit:SetScript("OnTextChanged", function() status:SetText("") end)
+	if refocusList == module.key then
+		refocusList = nil
+		C_Timer.After(0, function() if edit:IsVisible() then edit:SetFocus() end end)
+	end
+
+	local ICON, INDENT = 18, 12
+	local removes = {}
+	local rows = opt.list(module)
+	if #rows == 0 then
+		local empty, eh = CreateText(page, "GameFontDisable", width - INDENT, "No spells in the list yet.")
+		empty:SetPoint("TOPLEFT", page, "TOPLEFT", INDENT, y - height - 2)
+		height = height + eh + 8
+	end
+	for i, row in ipairs(rows) do
+		local remove = CreateButton(page, REMOVE or "Remove", 70, 120)
+		remove:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, y - height)
+		remove:SetScript("OnClick", function()
+			PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+			opt.remove(module, i)
+			Amity:RebuildPanelPage(module.key)
+		end)
+		removes[#removes + 1] = remove
+		local icon = page:CreateTexture(nil, "ARTWORK")
+		icon:SetSize(ICON, ICON)
+		icon:SetPoint("TOPLEFT", page, "TOPLEFT", INDENT, y - height - 2)
+		icon:SetTexture(row.icon)
+		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		local name = CreateLine(page, "GameFontHighlight", width - INDENT - ICON - 8 - remove:GetWidth() - 8, row.text)
+		name:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+		height = height + 26
+	end
+
+	return {
+		height = height + 4,
+		Refresh = function()
+			local active = IsActive(module, opt)
+			edit:SetEnabled(active)
+			if not active then edit:ClearFocus() end
+			add:SetEnabled(active)
+			for _, remove in ipairs(removes) do remove:SetEnabled(active) end
+			SetLabelEnabled(label, active)
+		end,
+	}
+end
+
 -------------------------------------------------------------------------------
 -- Pages
 -------------------------------------------------------------------------------
@@ -634,6 +720,14 @@ function Amity:SelectPanelTab(key)
 	for k, page in pairs(panel.pages) do page:SetShown(k == key) end
 	panel.current = key
 	self:UpdatePanel()
+end
+
+-- Builds a module's page again, for controls whose height changed (spelllist).
+function Amity:RebuildPanelPage(key)
+	if not panel or not panel.pages[key] then return end
+	panel.pages[key]:Hide()
+	panel.pages[key] = nil
+	if panel.current == key then self:SelectPanelTab(key) end
 end
 
 -------------------------------------------------------------------------------

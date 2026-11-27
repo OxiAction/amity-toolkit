@@ -98,9 +98,18 @@ local function SetFull(fs, cur, max, pct)
 	end
 end
 
-local function IsZero(v)
-	local ok, zero = pcall(function() return v == 0 end)
-	return ok and zero
+local function IsSecret(v)
+	return issecretvalue ~= nil and issecretvalue(v) == true
+end
+
+-- Never compare a secret, not even inside pcall: the client still blocks the
+-- compare, logs it as taint and shows "Interface action failed because of an
+-- AddOn". For a secret maximum we follow Blizzard's own resource bar instead.
+local function HasNoPower(pwMax, manaBar)
+	if IsSecret(pwMax) then
+		return not manaBar:IsShown()
+	end
+	return pwMax == 0
 end
 
 local function GetHealthPercent(unit, curve)
@@ -166,6 +175,7 @@ end
 		key       = "player" | "target" | "tot",
 		getUnit   = function() -> unit token,
 		overlay   = our frame,
+		manaBar   = Blizzard's resource bar (read only),
 		health    = font string on the health bar,
 		mana      = font string on the resource bar,
 		blizzText = { Blizzard font strings we fade out },
@@ -181,8 +191,8 @@ local function UpdateUnitSet(set)
 	end
 
 	-- Dead units: step aside for the frame's own "DEAD" label.
-	local okDead, dead = pcall(function() return UnitIsDeadOrGhost(unit) == true end)
-	if okDead and dead then
+	local dead = UnitIsDeadOrGhost(unit)
+	if not IsSecret(dead) and dead then
 		set.health:Hide(); set.mana:Hide()
 		return
 	end
@@ -195,7 +205,7 @@ local function UpdateUnitSet(set)
 
 	-- Power (whatever the unit's displayed power is)
 	local pw, pwMax = UnitPower(unit), UnitPowerMax(unit)
-	if IsZero(pwMax) then
+	if HasNoPower(pwMax, set.manaBar) then
 		set.mana:Hide()
 	else
 		UpdateText(set.mana, pw, pwMax, GetPowerPercent(unit, curve), db.format)
@@ -218,6 +228,7 @@ local function CreateUnitSet(key, parentFrame, healthBar, manaBar, getUnit)
 		key     = key,
 		getUnit = getUnit,
 		overlay = overlay,
+		manaBar = manaBar, -- Blizzard's bar; only read (IsShown), never written
 		health  = CreateText(overlay, healthBar, "CENTER", 0, "CENTER"),
 		mana    = CreateText(overlay, manaBar,   "CENTER", 0, "CENTER"),
 		blizzText = {},

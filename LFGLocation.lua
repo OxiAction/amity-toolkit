@@ -50,11 +50,17 @@ local function CreateLocationText(row)
 	return text
 end
 
-local function UpdateRow(row)
+local function DoUpdateRow(row)
 	local text = row.AmityLocation or CreateLocationText(row)
 	text:SetText(GetLocation(row.resultID) or "")
 	-- Blizzard has just coloured the level, including the delisted gray.
 	text:SetTextColor(row.Level:GetTextColor())
+end
+
+-- An error in a hooksecurefunc callback propagates into Blizzard's caller and
+-- stops it filling the remaining rows (an empty list). Never let that happen.
+local function UpdateRow(row)
+	pcall(DoUpdateRow, row)
 end
 
 local hooked = false
