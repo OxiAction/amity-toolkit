@@ -15,13 +15,18 @@
 
 	How it hooks in (WoW Forever uses Blizzard_GroupFinder_VanillaStyle)
 	--------------------------------------------------------------------
-	Blizzard's browse tab fetches the result IDs, sorts them with the global
-	LFGBrowseUtil_SortSearchResults(results), then builds the scroll list from
-	that same table. We hooksecurefunc that sort function and remove the
-	non-matching IDs from the table in place, so the stock code draws only the
-	results we kept. No Blizzard function is replaced and no Blizzard frame
-	field is written; the only Blizzard-side mutation is the result-ID table,
-	which only ever feeds unprotected actions (invite, whisper, report).
+	UpdateResultList fetches the result IDs, sorts them with the global
+	LFGBrowseUtil_SortSearchResults(results), then UpdateResults builds the
+	scroll list from that same table. We hooksecurefunc the sort and remove
+	the non-matching IDs from the table in place.
+
+	Secret values: while the game restricts addons (e.g. in combat), listing
+	fields are secret. The IDs we move with table.remove are tainted, so
+	Blizzard's list code runs tainted afterwards, and tainted code may not
+	test a secret value: the list errors and stays empty. So before touching
+	the table we probe the listing data, and while it is secret the filter
+	steps aside and the list shows everything ("paused" on the counter).
+	A listing whose role data can't be read is always kept.
 ]]
 
 local _, Amity = ...
@@ -58,71 +63,121 @@ local function AnyRoleSelected()
 	return db and (db.tank or db.healer or db.dps) or false
 end
 
+local function IsSecret(v)
+	return issecretvalue ~= nil and issecretvalue(v) == true
+end
+
 -------------------------------------------------------------------------------
--- Matching
+-- Matching: every function returns true / false, or nil when the data it
+-- needs is secret or missing (unknown).
 -------------------------------------------------------------------------------
+
+-- Reads t[k], nil if the table or the value is secret.
+local function Get(t, k)
+	if t == nil or IsSecret(t) then return nil end
+	local v = t[k]
+	if IsSecret(v) then return nil end
+	return v
+end
 
 -- Solo listing: can this player fill the role?
 local function SoloHasRole(resultID, counts, role)
-	local flag = counts and counts["LEADER_ROLE_" .. role.countKey]
+	local flag = Get(counts, "LEADER_ROLE_" .. role.countKey)
 	if flag ~= nil then
 		return flag == true
 	end
 	-- Older shape: roles live on the member info.
 	local info = C_LFGList.GetSearchResultPlayerInfo(resultID, 1)
-	local lfgRoles = info and info.lfgRoles
-	return lfgRoles ~= nil and lfgRoles[role.key] == true
+	local lfgRoles = Get(info, "lfgRoles")
+	local v = Get(lfgRoles, role.key)
+	if v == nil then return nil end
+	return v == true
 end
 
 -- Group listing: does the group need (or have) the role?
 local function GroupMatchesRole(counts, role)
-	if not counts then return false end
-	if db.mode == "has" then
-		return (counts[role.countKey] or 0) > 0
+	local key = db.mode == "has" and role.countKey or (role.countKey .. "_REMAINING")
+	local n = Get(counts, key)
+	if type(n) ~= "number" then return nil end
+	return n > 0
+end
+
+local function DoResultMatches(resultID)
+	if not resultID then return nil end
+	local info = C_LFGList.GetSearchResultInfo(resultID)
+	if not info then return nil end
+	if Get(info, "hasSelf") == true then return true end
+	local numMembers = Get(info, "numMembers")
+	if type(numMembers) ~= "number" then return nil end
+	local counts = C_LFGList.GetSearchResultMemberCounts(resultID)
+	local unknown = false
+	for _, role in ipairs(ROLES) do
+		if db[role.key] then
+			local m
+			if numMembers == 1 then
+				m = SoloHasRole(resultID, counts, role)
+			else
+				m = GroupMatchesRole(counts, role)
+			end
+			if m == true then return true end
+			if m == nil then unknown = true end
+		end
 	end
-	return (counts[role.countKey .. "_REMAINING"] or 0) > 0
+	if unknown then return nil end
+	return false
 end
 
 local function ResultMatches(resultID)
-	local info = C_LFGList.GetSearchResultInfo(resultID)
-	if not info or info.hasSelf then
-		return true
-	end
-	local counts = C_LFGList.GetSearchResultMemberCounts(resultID)
-	local isSolo = info.numMembers == 1
-	for _, role in ipairs(ROLES) do
-		if db[role.key] then
-			if isSolo then
-				if SoloHasRole(resultID, counts, role) then return true end
-			else
-				if GroupMatchesRole(counts, role) then return true end
-			end
-		end
-	end
-	return false
+	local ok, m = pcall(DoResultMatches, resultID)
+	if not ok then return nil end
+	return m
 end
 
 -------------------------------------------------------------------------------
 -- The filter hook
 -------------------------------------------------------------------------------
 
-local lastTotal, lastShown = 0, 0
+-- True when listing data is secret right now (or can't be checked). Blizzard
+-- tests these fields on every row, so a table we touched would break it.
+local function DoDataIsSecret(resultID)
+	local info = C_LFGList.GetSearchResultInfo(resultID)
+	if info == nil then return false end
+	if IsSecret(info) or IsSecret(info.hasSelf) or IsSecret(info.numMembers)
+		or IsSecret(info.isDelisted) then
+		return true
+	end
+	local counts = C_LFGList.GetSearchResultMemberCounts(resultID)
+	return counts ~= nil and (IsSecret(counts) or IsSecret(counts.TANK_REMAINING))
+end
+
+local function DataIsSecret(results)
+	if #results == 0 then return false end
+	local ok, secret = pcall(DoDataIsSecret, results[1])
+	return not ok or secret
+end
+
+local lastTotal, lastShown, paused = 0, 0, false
 
 -- Runs right after Blizzard's sort, on the very table the list is built from.
-local function FilterResults(results)
+local function DoFilterResults(results)
 	if type(results) ~= "table" then return end
-	lastTotal = #results
-	if not AnyRoleSelected() then
-		lastShown = lastTotal
+	lastTotal, lastShown, paused = #results, #results, false
+	if not AnyRoleSelected() then return end
+	if DataIsSecret(results) then
+		paused = true
 		return
 	end
 	for i = #results, 1, -1 do
-		local ok, keep = pcall(ResultMatches, results[i])
-		if ok and not keep then
+		if ResultMatches(results[i]) == false then
 			table.remove(results, i)
 		end
 	end
 	lastShown = #results
+end
+
+-- An error in a hooksecurefunc callback propagates into Blizzard's caller.
+local function FilterResults(results)
+	pcall(DoFilterResults, results)
 end
 
 -------------------------------------------------------------------------------
@@ -152,12 +207,6 @@ local function UpdateButtonLook(button)
 	button.Icon:SetAlpha(on and 1 or 0.4)
 end
 
-local function Refresh()
-	if LFGBrowseFrame and LFGBrowseFrame:IsShown() and LFGBrowseFrame.UpdateResultList then
-		LFGBrowseFrame:UpdateResultList()
-	end
-end
-
 local function UpdateLabels()
 	if not ui then return end
 	local frame = LFGBrowseFrame
@@ -167,9 +216,27 @@ local function UpdateLabels()
 		ui.noMatch:Hide()
 		return
 	end
-	ui.count:SetFormattedText("%d / %d", lastShown, lastTotal)
+	if paused then
+		ui.count:SetText("filter paused")
+	else
+		ui.count:SetFormattedText("%d / %d", lastShown, lastTotal)
+	end
 	ui.count:Show()
-	ui.noMatch:SetShown(lastShown == 0 and lastTotal > 0 and not frame.searchFailed)
+	ui.noMatch:SetShown(not paused and lastShown == 0 and lastTotal > 0 and not frame.searchFailed)
+end
+
+-- Rebuilds Blizzard's list so the filter re-runs. That rebuild runs from our
+-- code (tainted), so skip it while listing data is secret.
+local function Refresh()
+	local frame = LFGBrowseFrame
+	if not (frame and frame:IsShown() and frame.UpdateResultList) then return end
+	local results = frame.results
+	if type(results) == "table" and DataIsSecret(results) then
+		paused = true
+		pcall(UpdateLabels)
+		return
+	end
+	frame:UpdateResultList()
 end
 
 local function OnRoleClick(button)
@@ -231,13 +298,13 @@ local function CreateUI()
 	ui.noMatch = parent:CreateFontString(nil, "OVERLAY", "GameFontDisable")
 	ui.noMatch:SetWidth(240)
 	ui.noMatch:SetPoint("TOP", parent.BackgroundArt or parent, "TOP", 0, -40)
-	ui.noMatch:SetText("No results for the selected roles")
+	ui.noMatch:SetText("No listings match the selected roles")
 	ui.noMatch:Hide()
 
 	-- Keep the labels in step with every list rebuild (hooksecurefunc on the
 	-- frame's own method; Mixin copied it onto the frame table).
 	if rawget(parent, "UpdateResults") then
-		hooksecurefunc(parent, "UpdateResults", UpdateLabels)
+		hooksecurefunc(parent, "UpdateResults", function() pcall(UpdateLabels) end)
 	end
 end
 
