@@ -7,7 +7,7 @@ CurseForge → *Create Project* → **World of Warcraft** → Addon.
 | Field            | Value |
 | ---------------- | ----- |
 | Name             | `Amity Toolkit` |
-| Summary          | `Small quality-of-life modules for WoW Forever: always-on bar text, auction iLvl, LFG role filter, Overpower and Revenge alerts, chat timestamps.` |
+| Summary          | `Quality-of-life modules for WoW Forever: LFG player location and role filter, auction iLvl, profession cooldowns, bar text, class alerts and more!` |
 | Description      | paste `curseforge/DESCRIPTION.md` (the editor accepts Markdown) |
 | Avatar / logo    | `curseforge/logo.png` (400x400; `logo-1024.png` if a larger one is wanted) |
 | Main category    | *Miscellaneous* (or *Quality of Life* if offered) |

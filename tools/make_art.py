@@ -300,7 +300,7 @@ def make_banner(final=(1600, 400)):
     chip_font = font("segoeuib.ttf", int(H * 0.06))
     x = tx + int(H * 0.01)
     y = int(H * 0.76)
-    for label in ("Bar Text", "Auction iLvl", "LFG Role Filter", "Overpower Alert"):
+    for label in ("LFG Player Location", "LFG Role Filter", "Auction iLvl", "Profession Cooldowns"):
         w = int(chip_font.getlength(label)) + int(H * 0.08)
         h = int(H * 0.11)
         d.rounded_rectangle([x, y, x + w, y + h], radius=h // 2, fill=(63, 224, 197, 34),
