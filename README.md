@@ -15,6 +15,8 @@ Quality-of-life modules for **World of Warcraft: Forever** (Interface 16001), bu
 | Chat Timestamps | The time, e.g. `14:17`, in front of every chat message |
 | Auto Replace Enchant | Off by default: skips the "replace this enchant?" prompt for profession enchants |
 | Pet Buffs Tracker | Icons with duration for the buffs you pick (e.g. Rejuvenation) on the raid-style pet frames |
+| Druid Mana Bar - Druid | Druids only: movable mana bar below the portrait's mana bar that stays visible in Cat and Bear Form |
+| Profession Money Cooldowns | Off by default: small icon that glows when Arcanite, Legionite, Mooncloth or the Salt Shaker is ready, with the time left for each on mouseover |
 
 Everything is managed in one panel, opened with `/amity`, the minimap button or the addon compartment. It has a tab per module with an on/off switch, a description and the module's settings. The panel can be dragged anywhere and stays open until you close it. Switching a module on or off applies after a UI reload; the panel offers a button for it.
 

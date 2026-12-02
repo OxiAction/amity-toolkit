@@ -15,14 +15,8 @@ Thanks and have fun!
 
 ## ✨ Features
 
-### 🩸 Bar Text
-Always shows health and resource values on the **player**, **target** and **target-of-target** frames.
-
-- Formats: **`100/200 50%`**, **`100/200`** or **`50%`**
-- Adjustable font size
-
-### 💰 Auction Item Level
-Adds a sortable **iLvl column** to the auction house browse results, colored by item quality.
+### 📍 LFG Player Location
+See where players are: the Looking For Group browse list shows each player's current zone next to the game type (the leader's zone for groups).
 
 ### 🛡️ LFG Role Filter
 **Tank / Healer / DPS** buttons in the Looking For Group browse list.
@@ -30,6 +24,22 @@ Adds a sortable **iLvl column** to the auction house browse results, colored by 
 - Solo players are matched by the roles they can fill
 - Groups are matched by the roles they still need or already have
 - Counter shows how many results match
+
+### 💰 Auction Item Level
+Adds a sortable **iLvl column** to the auction house browse results, colored by item quality.
+
+### ⚗️ Profession Money Cooldowns - off by default
+A small icon that **glows heavily** when one of your gold-making cooldowns is ready.
+
+- Tracks **Transmute: Arcanite**, **Transmute: Legionite**, **Mooncloth** and the **Salt Shaker** (Refined Deeprock Salt)
+- Hover over it to see the days and hours left for each one your character has
+- Movable, adjustable size, optional: only show it when something is ready
+
+### 🩸 Bar Text
+Always shows health and resource values on the **player**, **target** and **target-of-target** frames.
+
+- Formats: **`100/200 50%`**, **`100/200`** or **`50%`**
+- Adjustable font size
 
 ### ⚔️ Overpower Alert - Warrior only
 Large Overpower icon with a **5-second countdown** when your target dodges.
@@ -67,8 +77,11 @@ The raid-style pet frames show no buffs, this module adds them for the spells yo
 - Optional: only buffs you cast, adjustable icon size
 - Also on the pet frame by your portrait and the party pet frames
 
-### 📍 LFG Player Location
-See where players are: the Looking For Group browse list shows each player's current zone next to the game type (the leader's zone for groups).
+### 🐻 Druid Mana Bar - Druid only
+A mana bar below your portrait that keeps showing your mana in **Cat, Bear and other forms**.
+
+- Movable, with adjustable width, height and text
+- Optional: only show it in forms
 
 ---
 

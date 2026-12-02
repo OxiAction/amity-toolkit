@@ -2,7 +2,8 @@
 	Amity Toolkit
 	=============
 	One addon, several independent modules (Bar Text, Auction Item Level,
-	LFG Role Filter, Overpower Alert, Revenge Alert, Battle Shout Alert, Chat Timestamps, Auto Replace Enchant, Pet Buffs Tracker). Each module lives in Modules\ and
+	LFG Role Filter, Overpower Alert, Revenge Alert, Battle Shout Alert, Chat Timestamps, Auto Replace Enchant, Pet Buffs Tracker, Druid Mana Bar,
+	Profession Money Cooldowns). Each module lives in Modules\ and
 	registers itself with Amity:RegisterModule. On ADDON_LOADED the core
 	creates the saved variables and initializes every enabled module.
 

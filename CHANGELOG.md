@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0] - 2026-12-03
+
+New modules:
+
+- **Druid Mana Bar**: druids only. A mana bar right below the one on your portrait that keeps showing your mana in Cat, Bear and other forms. Unlock it in the panel to drag it anywhere; it keeps its place relative to the player frame. Pick the text (`100/200 50%`, `100/200`, `50%` or none), its width and height, and whether it also shows in caster form.
+- **Profession Money Cooldowns**: a small movable icon that glows heavily when one of your gold-making cooldowns is ready: Transmute: Arcanite, Transmute: Legionite, Mooncloth or the Salt Shaker. Hover over it to see the days and hours left for each one this character has. Off by default.
+
+## [1.1.1] - 2026-11-29
+
+Changes:
+
+- **Bug fix - LFG Role Filter**: fixed the "attempt to perform boolean test on local 'hasSelf' (a secret boolean value, while execution tainted by 'Amity')" error, which left the Looking For Group browse list empty when it refreshed during a fight. The game hides listing details from addons in combat, so the role filter now pauses while you're fighting. The list shows everything and the counter reads "filter paused". Filtering resumes on the next refresh after combat.
+
 ## [1.1.0] - 2026-11-27
 
 New modules:
